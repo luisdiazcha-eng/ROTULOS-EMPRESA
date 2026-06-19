@@ -1,201 +1,229 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Generador de Rótulos con Remitente</title>
-<!-- Librerías para generar y descargar el archivo Word -->
-<script src="https://unpkg.com"></script>
-<script src="https://cloudflare.com"></script>
-<style>
-body { font-family: Arial, sans-serif; margin: 20px; background-color: #f0f2f5; display: flex; gap: 20px; }
-.panel-entrada { flex: 1; max-width: 380px; background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); height: fit-content; }
-.panel-lista { flex: 2; background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
-.form-group { margin-bottom: 12px; }
-label { display: block; margin-bottom: 4px; font-weight: bold; font-size: 13px; color: #333; }
-input { width: 100%; padding: 8px; box-sizing: border-box; border: 1px solid #ccc; border-radius: 4px; font-size: 14px; }
-input:focus { border-color: #007bff; outline: none; }
-button { border: none; padding: 12px; border-radius: 4px; cursor: pointer; width: 100%; font-size: 15px; font-weight: bold; margin-top: 10px; }
-.btn-add { background-color: #28a745; color: white; }
-.btn-add:hover { background-color: #218838; }
-.btn-update { background-color: #ffc107; color: #212529; display: none; }
-.btn-update:hover { background-color: #e0a800; }
-.btn-download { background-color: #007bff; color: white; margin-top: 20px; font-size: 16px; }
-.btn-download:hover { background-color: #0056b3; }
-.btn-edit { background-color: #17a2b8; color: white; padding: 4px 8px; font-size: 12px; border-radius: 3px; cursor: pointer; }
-.btn-edit:hover { background-color: #138496; }
-table { width: 100%; border-collapse: collapse; margin-top: 15px; }
-th, td { border: 1px solid #ddd; padding: 8px; text-align: left; font-size: 13px; }
-th { background-color: #f8f9fa; }
-.contador { font-weight: bold; color: #007bff; }
-.seccion-remitente { background-color: #e9ecef; padding: 10px; border-radius: 5px; margin-bottom: 15px; border-left: 4px solid #6c757d; }
-</style>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Generador de Rótulos - Hoja Oficio (18 Rótulos)</title>
+    <!-- Librerías para generar, descargar y previsualizar Word -->
+    <script src="https://unpkg.com"></script>
+    <script src="https://cloudflare.com"></script>
+    <script src="https://unpkg.com"></script>
+    
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; background-color: #f0f2f5; display: flex; gap: 20px; }
+        .panel-entrada { flex: 1; max-width: 350px; background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); height: fit-content; }
+        .panel-lista { flex: 2; background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); position: relative; }
+        .form-group { margin-bottom: 10px; }
+        label { display: block; margin-bottom: 3px; font-weight: bold; font-size: 12px; color: #333; }
+        input { width: 100%; padding: 6px; box-sizing: border-box; border: 1px solid #ccc; border-radius: 4px; font-size: 13px; }
+        input:focus { border-color: #007bff; outline: none; }
+        
+        button { border: none; padding: 12px; border-radius: 4px; cursor: pointer; width: 100%; font-size: 14px; font-weight: bold; margin-top: 10px; }
+        .btn-add { background-color: #007bff; color: white; }
+        .btn-add:hover { background-color: #0056b3; }
+        .btn-edit { background-color: #dc3545; color: white; padding: 3px 6px; font-size: 11px; border-radius: 3px; cursor: pointer; width: auto; margin: 0; }
+        
+        /* Botón de descarga condicional (Superior Derecha) */
+        .btn-download { 
+            position: absolute; 
+            top: 20px; 
+            right: 20px; 
+            width: auto; 
+            margin: 0; 
+            padding: 10px 15px; 
+            background-color: #cccccc; 
+            color: #666666; 
+            cursor: not-allowed; 
+            font-size: 14px;
+        }
+        .btn-download.lleno {
+            background-color: #28a745;
+            color: white;
+            cursor: pointer;
+            box-shadow: 0 4px 6px rgba(40,167,69,0.3);
+        }
+        .btn-download.lleno:hover { background-color: #218838; }
+
+        .tabla-datos-wrapper { max-height: 200px; overflow-y: auto; margin-top: 15px; border: 1px solid #ddd; border-radius: 4px; }
+        table { width: 100%; border-collapse: collapse; }
+        th, td { border: 1px solid #ddd; padding: 5px; text-align: left; font-size: 11px; }
+        th { background-color: #f8f9fa; position: sticky; top: 0; }
+        
+        .alerta-hoja { font-size: 12px; margin-top: 5px; font-weight: bold; color: #dc3545; }
+        .alerta-hoja.completo { color: #28a745; }
+        .seccion-remitente { background-color: #e9ecef; padding: 8px; border-radius: 5px; margin-bottom: 12px; border-left: 4px solid #6c757d; }
+        
+        #preview-container { 
+            margin-top: 15px; 
+            border: 1px solid #ccc; 
+            background: #e4e4e4; 
+            padding: 15px; 
+            max-height: 450px; 
+            overflow-y: auto; 
+            border-radius: 4px;
+        }
+    </style>
 </head>
 <body>
 
 <div class="panel-entrada">
-<!-- SECCIÓN FIJA DEL REMITENTE (Cambia estos datos por los de tu empresa) -->
-<div class="seccion-remitente">
-<strong style="font-size: 12px; color: #495057;">DATOS DEL REMITENTE (FIJO)</strong>
-<div style="font-size: 12px; margin-top: 5px;">
-<b>Empresa:</b> <span id="rem-nombre">Mi Empresa S.A.S</span><br>
-<b>Dirección:</b> <span id="rem-dir">Calle Falsa 123</span><br>
-<b>Teléfono:</b> <span id="rem-tel">555-0199</span>
-</div>
-</div>
+    <div class="seccion-remitente">
+        <strong style="font-size: 11px; color: #495057;">REMITENTE FIJO</strong>
+        <div style="font-size: 11px; margin-top: 2px;">
+            <b>Empresa:</b> <span id="rem-nombre">Mi Empresa S.A.S</span><br>
+            <b>Dirección:</b> <span id="rem-dir">Calle Principal #45-12</span>
+        </div>
+    </div>
 
-<h2>Información del Envío</h2>
-<form id="formRotulo" onsubmit="procesarFormulario(event)">
-<!-- Campo oculto para saber si estamos editando -->
-<input type="hidden" id="editIndex" value="-1">
-
-<div class="form-group"><label>Destinatario:</label><input type="text" id="destinatario" required autofocus></div>
-<div class="form-group"><label>Dirección:</label><input type="text" id="direccion" required></div>
-<div class="form-group"><label>Ciudad:</label><input type="text" id="ciudad" required></div>
-<div class="form-group"><label>Barrio:</label><input type="text" id="barrio"></div>
-<div class="form-group"><label>Especificaciones:</label><input type="text" id="especificaciones" placeholder="Ej: Apto 302"></div>
-<div class="form-group"><label>Número de teléfono:</label><input type="text" id="telefono" required></div>
-
-<button type="submit" id="btnGuardar" class="btn-add">+ Agregar a la Lista</button>
-<button type="button" id="btnModificar" class="btn-update" onclick="guardarModificacion()">💾 Guardar Cambios</button>
-</form>
+    <h2>Información del Envío</h2>
+    <form id="formRotulo" onsubmit="procesarFormulario(event)">
+        <div class="form-group"><label>Destinatario:</label><input type="text" id="destinatario" required autofocus></div>
+        <div class="form-group"><label>Dirección:</label><input type="text" id="direccion" required></div>
+        <div class="form-group"><label>Ciudad:</label><input type="text" id="ciudad" required></div>
+        <div class="form-group"><label>Barrio:</label><input type="text" id="barrio"></div>
+        <div class="form-group"><label>Especificaciones:</label><input type="text" id="especificaciones" placeholder="Ej: Apto 302"></div>
+        <div class="form-group"><label>Número de teléfono:</label><input type="text" id="telefono" required></div>
+        
+        <button type="submit" id="btnGuardar" class="btn-add">+ Agregar Rótulo</button>
+    </form>
 </div>
 
 <div class="panel-lista">
-<h2>Rótulos en Cola (<span id="count" class="contador">0</span>)</h2>
-<table id="tablaDestinos">
-<thead>
-<tr>
-<th>Destinatario</th>
-<th>Dirección / Barrio</th>
-<th>Ciudad</th>
-<th>Especificaciones</th>
-<th>Teléfono</th>
-<th>Acción</th>
-</tr>
-</thead>
-<tbody></tbody>
-</table>
-<button class="btn-download" id="btnDescargar" style="display:none;" onclick="generarWordMasivo()">Descargar Word con todos los Rótulos</button>
+    <h2>Lista de Espera (Planilla Oficio)</h2>
+    <div id="alerta" class="alerta-hoja">Rótulos: <span id="count">0</span> / 18 (Faltan para llenar la hoja Oficio)</div>
+    
+    <button class="btn-download" id="btnDescargar" disabled onclick="descargarWord()">Descargar Hoja Oficio (.docx)</button>
+
+    <div class="tabla-datos-wrapper">
+        <table>
+            <thead>
+                <tr>
+                    <th>Destinatario</th>
+                    <th>Dirección / Barrio</th>
+                    <th>Ciudad</th>
+                    <th>Teléfono</th>
+                    <th>Acción</th>
+                </tr>
+            </thead>
+            <tbody id="tablaCuerpo"></tbody>
+        </table>
+    </div>
+
+    <h3>Previsualización en vivo (Cuadrícula 3x6):</h3>
+    <div id="preview-container">
+        <div id="preview" style="background: white;"></div>
+    </div>
 </div>
 
 <script>
-let listaRotulos = [];
+    let listaRotulos = [];
+    const MAX_ROTULOS = 18; // 3 columnas x 6 filas
 
-// Cambia estos valores para que aparezcan en el documento impreso
-const datosRemitente = {
-nombre: "MI EMPRESA S.A.S.",
-direccion: "Calle Principal #45-12",
-telefono: "+57 300 123 4567"
-};
+    const datosRemitente = {
+        nombre: "MI EMPRESA S.A.S.",
+        direccion: "Calle Principal #45-12",
+        telefono: "+57 300 123 4567"
+    };
 
-// Sincronizar texto visual del remitente con el objeto de configuración
-document.getElementById('rem-nombre').innerText = datosRemitente.nombre;
-document.getElementById('rem-dir').innerText = datosRemitente.direccion;
-document.getElementById('rem-tel').innerText = datosRemitente.telefono;
+    document.getElementById('rem-nombre').innerText = datosRemitente.nombre;
+    document.getElementById('rem-dir').innerText = datosRemitente.direccion;
 
-function procesarFormulario(event) {
-event.preventDefault();
+    function procesarFormulario(event) {
+        event.preventDefault();
+        
+        if (listaRotulos.length >= MAX_ROTULOS) {
+            alert("La hoja Oficio ya tiene los 18 rótulos permitidos. Descárgala antes de continuar.");
+            return;
+        }
 
-const dest = document.getElementById('destinatario').value.trim();
-const dir = document.getElementById('direccion').value.trim();
-const ciu = document.getElementById('ciudad').value.trim();
-const bar = document.getElementById('barrio').value.trim() || '-';
-const esp = document.getElementById('especificaciones').value.trim() || '-';
-const tel = document.getElementById('telefono').value.trim();
+        const dest = document.getElementById('destinatario').value.trim();
+        const dir = document.getElementById('direccion').value.trim();
+        const ciu = document.getElementById('ciudad').value.trim();
+        const bar = document.getElementById('barrio').value.trim() || '-';
+        const esp = document.getElementById('especificaciones').value.trim() || '-';
+        const tel = document.getElementById('telefono').value.trim();
 
-listaRotulos.push({ dest, dir, ciu, bar, esp, tel });
-actualizarTabla();
-limpiarFormulario();
-}
+        listaRotulos.push({ dest, dir, ciu, bar, esp, tel });
+        
+        actualizarInterfaz();
+        limpiarFormulario();
+    }
 
-function actualizarTabla() {
-const tbody = document.querySelector('#tablaDestinos tbody');
-tbody.innerHTML = '';
+    function actualizarInterfaz() {
+        const tbody = document.getElementById('tablaCuerpo');
+        tbody.innerHTML = '';
+        
+        listaRotulos.forEach((r, index) => {
+            tbody.innerHTML += `<tr>
+                <td><b>${r.dest}</b></td>
+                <td>${r.dir}<br><small>Barrio: ${r.bar}</small></td>
+                <td>${r.ciu}</td>
+                <td>${r.tel}</td>
+                <td><button class="btn-edit" onclick="eliminarRotulo(${index})">❌</button></td>
+            </tr>`;
+        });
 
-listaRotulos.forEach((r, index) => {
-const row = <tr&gt; &lt;td&gt;&lt;b&gt;${r.dest}</b></td>
-<td>${r.dir}&lt;br&gt;&lt;small style="color:#555"&gt;Barrio: ${r.bar}</small></td>
-<td>${r.ciu}&lt;/td&gt; &lt;td&gt;${r.esp}</td>
-<td>${r.tel}&lt;/td&gt; &lt;td&gt;&lt;button class="btn-edit" onclick="cargarParaEditar(${index})"&gt;Editar&lt;/button&gt;&lt;/td&gt; &lt;/tr>;
-tbody.innerHTML += row;
-});
+        const total = listaRotulos.length;
+        document.getElementById('count').innerText = total;
+        const btn = document.getElementById('btnDescargar');
+        const alerta = document.getElementById('alerta');
 
-document.getElementById('count').innerText = listaRotulos.length;
-document.getElementById('btnDescargar').style.display = listaRotulos.length > 0 ? 'block' : 'none';
-}
+        if (total === MAX_ROTULOS) {
+            btn.disabled = false;
+            btn.classList.add('lleno');
+            btn.innerText = "💾 ¡Hoja Llena! Descargar Oficio";
+            alerta.innerText = "¡Hoja Oficio completamente llena! Lista para descargar.";
+            alerta.className = "alerta-hoja completo";
+        } else {
+            btn.disabled = true;
+            btn.classList.remove('lleno');
+            btn.innerText = `Descargar (${total}/${MAX_ROTULOS})`;
+            alerta.innerText = `Rótulos: ${total} / ${MAX_ROTULOS} (Faltan ${MAX_ROTULOS - total} para llenar la hoja)`;
+            alerta.className = "alerta-hoja";
+        }
 
-function cargarParaEditar(index) {
-const item = listaRotulos[index];
+        generarPrevisualizacion();
+    }
 
-document.getElementById('editIndex').value = index;
-document.getElementById('destinatario').value = item.dest;
-document.getElementById('direccion').value = item.dir;
-document.getElementById('ciudad').value = item.ciu;
-document.getElementById('barrio').value = item.bar === '-' ? '' : item.bar;
-document.getElementById('especificaciones').value = item.esp === '-' ? '' : item.esp;
-document.getElementById('telefono').value = item.tel;
+    function eliminarRotulo(index) {
+        listaRotulos.splice(index, 1);
+        actualizarInterfaz();
+    }
 
-// Alternar botones del formulario
-document.getElementById('btnGuardar').style.display = 'none';
-document.getElementById('btnModificar').style.display = 'block';
-document.getElementById('destinatario').focus();
-}
+    function limpiarFormulario() {
+        document.getElementById('formRotulo').reset();
+        document.getElementById('destinatario').focus();
+    }
 
-function guardarModificacion() {
-const index = parseInt(document.getElementById('editIndex').value);
+    function construirDocumento() {
+        const { Document, Paragraph, TextRun, Table, TableRow, TableCell, WidthType, BorderStyle } = docx;
+        let filasTabla = [];
 
-if (index > -1) {
-listaRotulos[index] = {
-dest: document.getElementById('destinatario').value.trim(),
-dir: document.getElementById('direccion').value.trim(),
-ciu: document.getElementById('ciudad').value.trim(),
-bar: document.getElementById('barrio').value.trim() || '-',
-esp: document.getElementById('especificaciones').value.trim() || '-',
-tel: document.getElementById('telefono').value.trim()
-};
+        // Agrupar de a 3 elementos para armar una cuadrícula de 3 columnas
+        for (let i = 0; i < listaRotulos.length; i += 3) {
+            let celdas = [];
+            
+            // Columna 1
+            celdas.push(crearCeldaRotulo(listaRotulos[i]));
 
-actualizarTabla();
-limpiarFormulario();
-}
-}
+            // Columna 2
+            if (listaRotulos[i + 1]) {
+                celdas.push(crearCeldaRotulo(listaRotulos[i + 1]));
+            } else {
+                celdas.push(new TableCell({ children: [], borders: { top: { style: BorderStyle.NONE }, bottom: { style: BorderStyle.NONE }, left: { style: BorderStyle.NONE }, right: { style: BorderStyle.NONE } } }));
+            }
 
-function limpiarFormulario() {
-document.getElementById('formRotulo').reset();
-document.getElementById('editIndex').value = "-1";
-document.getElementById('btnGuardar').style.display = 'block';
-document.getElementById('btnModificar').style.display = 'none';
-document.getElementById('destinatario').focus();
-}
+            // Columna 3
+            if (listaRotulos[i + 2]) {
+                celdas.push(crearCeldaRotulo(listaRotulos[i + 2]));
+            } else {
+                celdas.push(new TableCell({ children: [], borders: { top: { style: BorderStyle.NONE }, bottom: { style: BorderStyle.NONE }, left: { style: BorderStyle.NONE }, right: { style: BorderStyle.NONE } } }));
+            }
 
-function generarWordMasivo() {
-const { Document, Packer, Paragraph, TextRun, Table, TableRow, TableCell, WidthType, BorderStyle } = docx;
-let filasTabla = [];
+            filasTabla.push(new TableRow({ children: celdas }));
+        }
 
-for (let i = 0; i < listaRotulos.length; i += 2) {
-let celdas = [];
-celdas.push(crearCeldaRotulo(listaRotulos[i]));
-
-if (listaRotulos[i + 1]) {
-celdas.push(crearCeldaRotulo(listaRotulos[i + 1]));
-} else {
-celdas.push(new TableCell({ children: [], borders: { top: { style: BorderStyle.NONE }, bottom: { style: BorderStyle.NONE }, left: { style: BorderStyle.NONE }, right: { style: BorderStyle.NONE } } }));
-}
-filasTabla.push(new TableRow({ children: celdas }));
-}
-
-const tablaPrincipal = new Table({
-width: { size: 100, type: WidthType.PERCENTAGE },
-rows: filasTabla
-});
-
-const doc = new Document({
-sections: [{
-children: [
-new Paragraph({ children: [new TextRun({ text: "PLANILLA DE ENVÍOS AUTOMÁTICOS", bold: true, size: 28 })], spacing: { bottom: 300 } }),
-tablaPrincipal
-],
-}],
-});
-
-Packer.toBlob(doc).then((blob) => {
+        return new Document({
+            sections: [{
+                properties: {
+                    page: {
