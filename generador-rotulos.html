@@ -1,0 +1,932 @@
+<!DOCTYPE html>
+<!--
+╔══════════════════════════════════════════════════════════════════╗
+║           GENERADOR DE RÓTULOS — Hoja Oficio (18 rótulos)       ║
+╠══════════════════════════════════════════════════════════════════╣
+║  MANTENIMIENTO RÁPIDO — LO QUE MÁS CAMBIARÁS:                   ║
+║                                                                  ║
+║  1. REMITENTE (nombre, dirección, teléfono de tu empresa):       ║
+║     → Busca el objeto "const REMITENTE" en el <script>           ║
+║                                                                  ║
+║  2. CANTIDAD DE RÓTULOS POR HOJA (actualmente 18):               ║
+║     → Busca "const MAX = 18"                                     ║
+║                                                                  ║
+║  3. AGREGAR UNA CIUDAD nueva al parser:                          ║
+║     → Busca "const ciudades = [" y agrega la ciudad en mayúsc.   ║
+║                                                                  ║
+║  4. AGREGAR UN TIPO DE NEGOCIO nuevo al parser:                  ║
+║     → Busca "negocioKeywords" y agrega la palabra al regex       ║
+║                                                                  ║
+║  5. COLORES de la interfaz (azul oscuro = #1a3a5c):              ║
+║     → Busca "#1a3a5c" y reemplaza por el color que quieras       ║
+║                                                                  ║
+║  6. TAMAÑO DE HOJA del Word (actualmente Oficio 8.5×13"):        ║
+║     → Busca "ANCHO_OFICIO" y "ALTO_OFICIO" en el script          ║
+║                                                                  ║
+║  TECNOLOGÍAS: HTML + CSS + JS puro. Sin frameworks.              ║
+║  LIBRERÍAS:   docx.js (genera .docx) + FileSaver.js (descarga)   ║
+║  NO necesita internet para funcionar (solo para cargar librerías)║
+╚══════════════════════════════════════════════════════════════════╝
+-->
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Generador de Rótulos – Hoja Oficio 18 Rótulos</title>
+
+    <!--
+    LIBRERÍAS EXTERNAS
+    ──────────────────
+    Estas dos líneas cargan desde internet al abrir el HTML.
+    Si quieres usar offline 100%, descarga los archivos .js y
+    cambia los src por rutas locales, ej: src="docx.js"
+    -->
+    <script src="https://unpkg.com/docx@8.5.0/build/index.umd.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/FileSaver.js/2.0.5/FileSaver.min.js"></script>
+
+    <style>
+        /*
+        ══════════════════════════════
+        ESTILOS CSS
+        ══════════════════════════════
+        Color principal:   #1a3a5c  (azul oscuro)
+        Color acento:      #2e7fd4  (azul claro)
+        Color éxito:       #1a7c40  (verde)
+        Color fondo:       #eef0f4  (gris suave)
+
+        Para cambiar la paleta de colores, haz un
+        "Buscar y reemplazar" de #1a3a5c por tu color.
+        ══════════════════════════════
+        */
+
+        /* ─── Reset & base ─── */
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: 'Segoe UI', Arial, sans-serif;
+            background: #eef0f4;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* ─── Header ─── */
+        header {
+            background: #1a3a5c;
+            color: white;
+            padding: 14px 28px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.25);
+        }
+        header h1 { font-size: 18px; font-weight: 700; letter-spacing: .3px; }
+        header span.badge {
+            background: #f0a500;
+            color: #1a1a1a;
+            font-size: 11px;
+            font-weight: 700;
+            padding: 3px 8px;
+            border-radius: 20px;
+        }
+
+        /* ─── Layout ─── */
+        .workspace {
+            display: flex;
+            gap: 18px;
+            padding: 20px;
+            flex: 1;
+            align-items: flex-start;
+        }
+
+        /* ─── Panel izquierdo ─── */
+        .panel-form {
+            width: 320px;
+            flex-shrink: 0;
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.09);
+            overflow: hidden;
+        }
+        .panel-form-header {
+            background: #1a3a5c;
+            color: white;
+            padding: 12px 16px;
+            font-size: 13px;
+            font-weight: 700;
+            letter-spacing: .3px;
+        }
+        .remitente-box {
+            background: #f1f5fb;
+            border-left: 4px solid #1a3a5c;
+            margin: 14px;
+            padding: 10px 12px;
+            border-radius: 6px;
+            font-size: 11.5px;
+            color: #333;
+            line-height: 1.7;
+        }
+        .remitente-box strong { display: block; font-size: 10px; color: #1a3a5c; text-transform: uppercase; letter-spacing: .5px; margin-bottom: 4px; }
+
+        .paste-area-wrap { padding: 14px; }
+        .paste-label {
+            display: block;
+            font-size: 11px;
+            font-weight: 700;
+            color: #444;
+            margin-bottom: 6px;
+            text-transform: uppercase;
+            letter-spacing: .3px;
+        }
+        #textoPegado {
+            width: 100%;
+            height: 160px;
+            padding: 10px 12px;
+            border: 1.5px solid #d0d5dd;
+            border-radius: 6px;
+            font-size: 13px;
+            color: #222;
+            resize: vertical;
+            font-family: inherit;
+            line-height: 1.6;
+            transition: border-color .2s;
+        }
+        #textoPegado:focus { border-color: #1a3a5c; outline: none; box-shadow: 0 0 0 3px rgba(26,58,92,.12); }
+        .hint-box {
+            margin-top: 8px;
+            background: #f1f5fb;
+            border-left: 3px solid #2e7fd4;
+            border-radius: 5px;
+            padding: 8px 10px;
+            font-size: 10.5px;
+            color: #555;
+            line-height: 1.6;
+        }
+        .hint-box b { color: #1a3a5c; }
+        .parsed-preview {
+            margin-top: 10px;
+            background: #f7fdf9;
+            border: 1.5px solid #28a745;
+            border-radius: 6px;
+            padding: 9px 12px;
+            font-size: 11.5px;
+            color: #1a4d2e;
+            line-height: 1.7;
+            display: none;
+        }
+        .parsed-preview b { color: #1a3a5c; }
+        .parsed-preview .parsed-title { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .4px; color: #28a745; margin-bottom: 4px; display: block; }
+        .ai-status {
+            margin-top: 7px;
+            font-size: 11px;
+            color: #888;
+            min-height: 16px;
+            font-style: italic;
+        }
+        .ai-status.ok { color: #1a7c40; font-style: normal; font-weight: 600; }
+        .ai-status.err { color: #c0392b; font-style: normal; }
+
+        .btn-add {
+            width: 100%;
+            padding: 11px;
+            background: #1a3a5c;
+            color: white;
+            border: none;
+            border-radius: 7px;
+            font-size: 14px;
+            font-weight: 700;
+            cursor: pointer;
+            margin-top: 6px;
+            letter-spacing: .3px;
+            transition: background .2s;
+        }
+        .btn-add:hover { background: #102740; }
+        .btn-add:disabled { background: #aaa; cursor: not-allowed; }
+
+        /* ─── Panel derecho ─── */
+        .panel-main {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+
+        /* ─── Barra de estado ─── */
+        .status-bar {
+            background: white;
+            border-radius: 10px;
+            padding: 14px 18px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.09);
+            gap: 16px;
+        }
+        .status-info { display: flex; align-items: center; gap: 14px; }
+        .counter-display {
+            font-size: 32px;
+            font-weight: 900;
+            color: #1a3a5c;
+            line-height: 1;
+        }
+        .counter-display span { font-size: 16px; color: #888; font-weight: 400; }
+        .progress-wrap { flex: 1; }
+        .progress-label { font-size: 11px; color: #666; margin-bottom: 5px; }
+        .progress-bar-bg {
+            background: #e5e9f0;
+            border-radius: 20px;
+            height: 10px;
+            overflow: hidden;
+            width: 220px;
+        }
+        .progress-bar-fill {
+            height: 100%;
+            border-radius: 20px;
+            background: linear-gradient(90deg, #1a3a5c, #2e7fd4);
+            transition: width .4s ease;
+            width: 0%;
+        }
+        .progress-bar-fill.completo { background: linear-gradient(90deg, #1a7c40, #28a745); }
+
+        .btn-download {
+            padding: 11px 20px;
+            border-radius: 7px;
+            border: none;
+            font-size: 13px;
+            font-weight: 700;
+            cursor: not-allowed;
+            background: #ccc;
+            color: #777;
+            transition: all .25s;
+            white-space: nowrap;
+        }
+        .btn-download.activo {
+            background: #1a7c40;
+            color: white;
+            cursor: pointer;
+            box-shadow: 0 3px 10px rgba(26,124,64,.35);
+        }
+        .btn-download.activo:hover { background: #125c2f; }
+
+        /* ─── Tabla ─── */
+        .tabla-card {
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.09);
+            overflow: hidden;
+        }
+        .tabla-card-header {
+            padding: 10px 16px;
+            background: #f7f9fc;
+            border-bottom: 1px solid #e5e9f0;
+            font-size: 12px;
+            font-weight: 700;
+            color: #444;
+            text-transform: uppercase;
+            letter-spacing: .4px;
+        }
+        .tabla-scroll { max-height: 200px; overflow-y: auto; }
+        table { width: 100%; border-collapse: collapse; font-size: 12px; }
+        th {
+            background: #f1f5fb;
+            padding: 7px 10px;
+            text-align: left;
+            font-weight: 700;
+            color: #333;
+            border-bottom: 1.5px solid #dde2eb;
+            position: sticky;
+            top: 0;
+        }
+        td { padding: 6px 10px; border-bottom: 1px solid #f0f2f5; color: #333; }
+        tr:last-child td { border-bottom: none; }
+        tr:hover td { background: #f7f9fc; }
+        .td-num { font-weight: 800; color: #1a3a5c; text-align: center; width: 32px; }
+        .btn-del {
+            background: none;
+            border: 1px solid #e03030;
+            color: #e03030;
+            border-radius: 4px;
+            padding: 2px 7px;
+            font-size: 11px;
+            cursor: pointer;
+            transition: all .2s;
+        }
+        .btn-del:hover { background: #e03030; color: white; }
+
+        .empty-msg { text-align: center; color: #aaa; padding: 24px; font-size: 13px; font-style: italic; }
+
+        /* ─── Previsualización ─── */
+        .preview-card {
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.09);
+            overflow: hidden;
+        }
+        .preview-card-header {
+            padding: 10px 16px;
+            background: #f7f9fc;
+            border-bottom: 1px solid #e5e9f0;
+            font-size: 12px;
+            font-weight: 700;
+            color: #444;
+            text-transform: uppercase;
+            letter-spacing: .4px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .preview-card-header em { font-style: normal; font-size: 11px; color: #888; font-weight: 400; text-transform: none; }
+        #preview-scroll {
+            padding: 14px;
+            background: #dce0e8;
+            overflow-y: auto;
+            max-height: 420px;
+        }
+        #preview-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 6px;
+            background: white;
+            padding: 10px;
+            border: 1px solid #ccc;
+        }
+        .rotulo-preview {
+            border: 1.5px solid #1a3a5c;
+            border-radius: 4px;
+            padding: 6px 8px;
+            font-size: 9.5px;
+            line-height: 1.45;
+            min-height: 70px;
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+            background: white;
+        }
+        .rotulo-preview.vacio {
+            border: 1.5px dashed #ccc;
+            background: #fafafa;
+        }
+        .rotulo-preview .rem-tag {
+            font-size: 8px;
+            color: #888;
+            border-bottom: 1px dashed #ddd;
+            padding-bottom: 2px;
+            margin-bottom: 2px;
+        }
+        .rotulo-preview .dest-name { font-weight: 800; font-size: 10.5px; color: #1a3a5c; }
+        .rotulo-preview .dest-info { color: #444; }
+        .rotulo-preview .slot-num {
+            align-self: flex-end;
+            font-size: 8px;
+            color: #bbb;
+            margin-top: auto;
+        }
+    </style>
+</head>
+<body>
+
+<header>
+    <h1>📦 Generador de Rótulos</h1>
+    <span class="badge">Hoja Oficio · 18 Rótulos</span>
+</header>
+
+<div class="workspace">
+
+    <!-- ── Panel formulario ── -->
+    <div class="panel-form">
+        <div class="panel-form-header">✏️ Datos del destinatario</div>
+
+        <div class="remitente-box">
+            <strong>Remitente fijo</strong>
+            <b>Empresa:</b> <span id="rem-nombre">MI EMPRESA S.A.S.</span><br>
+            <b>Dirección:</b> <span id="rem-dir">Calle Principal #45-12</span><br>
+            <b>Tel:</b> <span id="rem-tel">+57 300 123 4567</span>
+        </div>
+
+        <div class="paste-area-wrap">
+            <label class="paste-label">📋 Pega la información del destinatario</label>
+            <textarea id="textoPegado" placeholder="Pega aquí el texto libre, por ejemplo:
+
+Nombre: xxx xxxxx
+Tel xxxxxxxxxx
+Dirección xxxxx xx xxx xx-xx
+xxxxxxxxxx xxxxxxxxx
+Barrio xxx xxxxxxxx xxxxxxx
+XXXXXX COBRAR xx.xxx"></textarea>
+
+            <div class="hint-box">
+                <b>💡 Tip:</b> Pega cualquier formato de texto. El sistema detectará automáticamente el nombre, teléfono, dirección, barrio, ciudad y especificaciones — sin necesidad de internet.
+            </div>
+
+            <div class="parsed-preview" id="parsedPreview">
+                <span class="parsed-title">✅ Datos detectados</span>
+                <span id="parsedContent"></span>
+            </div>
+
+            <div class="ai-status" id="aiStatus"></div>
+
+            <button class="btn-add" id="btnAgregar" onclick="procesarTexto()" style="margin-top:10px">
+                + Agregar rótulo
+            </button>
+        </div>
+    </div>
+
+    <!-- ── Panel principal ── -->
+    <div class="panel-main">
+
+        <!-- Barra de estado + contador -->
+        <div class="status-bar">
+            <div class="status-info">
+                <div class="counter-display" id="counterDisplay">0 <span>/ 18</span></div>
+                <div class="progress-wrap">
+                    <div class="progress-label" id="progressLabel">Agrega destinatarios para llenar la hoja</div>
+                    <div class="progress-bar-bg">
+                        <div class="progress-bar-fill" id="progressFill"></div>
+                    </div>
+                </div>
+            </div>
+            <button class="btn-download" id="btnDescargar" onclick="descargarWord()">
+                💾 Descargar Oficio (.docx)
+            </button>
+        </div>
+
+        <!-- Tabla de rótulos -->
+        <div class="tabla-card">
+            <div class="tabla-card-header">Lista de rótulos en espera</div>
+            <div class="tabla-scroll">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>#</th>
+                            <th>Destinatario</th>
+                            <th>Dirección · Barrio</th>
+                            <th>Ciudad</th>
+                            <th>Teléfono</th>
+                            <th>Acción</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tablaCuerpo">
+                        <tr><td colspan="6" class="empty-msg">Aún no hay rótulos. Completa el formulario.</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Previsualización -->
+        <div class="preview-card">
+            <div class="preview-card-header">
+                Previsualización (cuadrícula 3 × 6)
+                <em>Así quedará en el Word</em>
+            </div>
+            <div id="preview-scroll">
+                <div id="preview-grid"></div>
+            </div>
+        </div>
+
+    </div><!-- /panel-main -->
+</div><!-- /workspace -->
+
+<script>
+// ─────────────────────────────────────────────
+//  CONFIGURACIÓN
+// ─────────────────────────────────────────────
+// Cantidad de rótulos por hoja.
+// Cambia este número si usas un tamaño de hoja diferente.
+// Valores típicos: 18 (oficio 3×6), 12 (carta 3×4), 10 (3×3+fila)
+const MAX = 18;
+
+// ┌─────────────────────────────────────────────────┐
+// │  ✏️  CAMBIA AQUÍ los datos de TU EMPRESA          │
+// │  Estos aparecen en la parte superior de cada      │
+// │  rótulo como remitente.                           │
+// └─────────────────────────────────────────────────┘
+const REMITENTE = {
+    nombre: "MI EMPRESA S.A.S.",
+    direccion: "Calle Principal #45-12",
+    telefono: "+57 300 123 4567"
+};
+
+// Inicializar textos del remitente
+document.getElementById('rem-nombre').textContent = REMITENTE.nombre;
+document.getElementById('rem-dir').textContent    = REMITENTE.direccion;
+document.getElementById('rem-tel').textContent    = REMITENTE.telefono;
+
+// ─────────────────────────────────────────────
+//  ESTADO
+// ─────────────────────────────────────────────
+let lista = [];   // Array de objetos rótulo
+
+// ─────────────────────────────────────────────
+//  PARSER LOCAL (sin red, sin API)
+// ─────────────────────────────────────────────
+function parsearTextoLocal(texto) {
+    const lineas = texto.split(/\n/).map(l => l.trim()).filter(Boolean);
+    const textoCompleto = texto.toUpperCase();
+
+    // ── Teléfono ──
+    // Busca patrones de 10 dígitos (cel colombiano) o con prefijo +57
+    const regTel = /(?:\+57[\s-]?)?(?:3\d{2}[\s-]?\d{3}[\s-]?\d{4}|\d{7,10})/g;
+    const telefonos = texto.match(regTel) || [];
+    const tel = telefonos.length > 0
+        ? telefonos[0].replace(/\s|-/g, '').replace(/^\+57/, '').trim()
+        : '—';
+
+    // ── Dirección ──
+    // Patrones colombianos: Calle, Carrera, Av, Diagonal, Transversal, Circular, Kr, Cl, etc.
+    const regDir = /(?:CALLE|CARRERA|AVENIDA|DIAGONAL|TRANSVERSAL|CIRCULAR|CL|CR|KR|CRA|AV|DG|TV|CLLE?)\s*\.?\s*\d+[\w\s#\-\.°]+(?:\s*(?:APT?O?|APTO|CASA|PISO|TORRE)\s*[\w\-]+)?/i;
+    const matchDir = texto.match(regDir);
+    const dir = matchDir ? matchDir[0].trim() : '—';
+
+    // ── Barrio ──
+    const regBarrio = /(?:BARRIO|BARIO|BRR?IO?|B\/O)\s*[:\-]?\s*([^\n,]+)/i;
+    const matchBarrio = texto.match(regBarrio);
+    const bar = matchBarrio ? matchBarrio[1].trim() : '—';
+
+    // ── Ciudad ──
+    // Para agregar una ciudad nueva:
+    // 1. Escríbela en MAYÚSCULAS sin tildes: 'ENVIGADO'
+    // 2. Si tiene versión con tilde, agrégala también: 'ENVIGADÓ' (si aplica)
+    // 3. Si necesita capitalización especial, agrégala al objeto "tildes" más abajo
+    // Lista de ciudades colombianas comunes
+    const ciudades = [
+        'BOGOTÁ','BOGOTA','MEDELLÍN','MEDELLIN','CALI','BARRANQUILLA','CARTAGENA',
+        'CÚCUTA','CUCUTA','BUCARAMANGA','PEREIRA','IBAGUÉ','IBAGUE','SANTA MARTA',
+        'MANIZALES','NEIVA','VILLAVICENCIO','ARMENIA','MONTERÍA','MONTERIA',
+        'SINCELEJO','VALLEDUPAR','PASTO','POPAYÁN','POPAYAN','TUNJA','FLORENCIA',
+        'MOCOA','QUIBDÓ','QUIBDO','RIOHACHA','SAN ANDRÉS','MITÚ','MITU','YOPAL',
+        'INÍRIDA','LETICIA','PUERTO CARREÑO','ARAUCA','BELLO','SOACHA','SOLEDAD',
+        'ITAGÜÍ','ITAGUI','BUENAVENTURA','PALMIRA','TUMACO','FLORIDABLANCA'
+    ];
+    let ciu = '—';
+    for (const c of ciudades) {
+        if (textoCompleto.includes(c)) {
+            // Capitalizar correctamente
+            ciu = c.charAt(0) + c.slice(1).toLowerCase();
+            // Casos especiales con tilde
+            const tildes = {
+                'Bogotá': 'Bogotá', 'Medellín': 'Medellín', 'Cúcuta': 'Cúcuta',
+                'Ibagué': 'Ibagué', 'Montería': 'Montería', 'Itagüí': 'Itagüí',
+                'Popayán': 'Popayán', 'Florencia': 'Florencia', 'Quibdó': 'Quibdó',
+                'Riohacha': 'Riohacha', 'Inírida': 'Inírida', 'Villavicencio': 'Villavicencio'
+            };
+            ciu = tildes[ciu.charAt(0).toUpperCase() + ciu.slice(1).toLowerCase()] || ciu;
+            break;
+        }
+    }
+    // Si no encontró ciudad, buscar patrón "Ciudad:" o línea que parezca ciudad sola
+    if (ciu === '—') {
+        const regCiu = /(?:CIUDAD|MUNICIPIO|MUNIC)\s*[:\-]?\s*([^\n,]+)/i;
+        const mCiu = texto.match(regCiu);
+        if (mCiu) ciu = mCiu[1].trim();
+    }
+
+    // ── Especificaciones (cobro, tipo negocio, apto, piso, referencias) ──
+    const espPartes = [];
+    // Cobro
+    const regCobro = /COBRAR?\s*[\$]?\s*[\d\.,]+/i;
+    const mCobro = texto.match(regCobro);
+    if (mCobro) espPartes.push(mCobro[0].trim());
+    // Tipo negocio (palabras clave en líneas que no son nombre, dir o tel)
+    // Para agregar un tipo de negocio nuevo al detector:
+    // Agrega la palabra en MAYÚSCULAS separada por | dentro del regex
+    // Ejemplo: añadir VETERINARIA → ...IGLESIA|VETERINARIA|CONJUNT...
+    const negocioKeywords = /(?:RESTAURANTE|TIENDA|PAPELERÍA|PAPELERIA|SUPERMERCADO|FERRETERÍA|FERRETERIA|DROGUERÍA|DROGUERIA|FARMACIA|PANADERÍA|PANADERIA|MISCELÁNEA|MISCELANEA|ALMACÉN|ALMACEN|PELUQUERÍA|PELUQUERIA|CAFÉ|CAFE|BAR|HOTEL|HOSPEDAJE|CLÍNICA|CLINICA|CONSULTORIO|GIMNASIO|JARDIN|COLEGIO|IGLESIA|CONJUNT[O]?)/i;
+    const mNeg = texto.match(negocioKeywords);
+    if (mNeg && !espPartes.includes(mNeg[0])) espPartes.push(mNeg[0].trim());
+    // Apto / Piso / Torre
+    const regApto = /(?:APT?O?|APTO|PISO|TORRE|LOCAL|OFICINA|OF\.?)\s*[\.\-]?\s*[\w\d]+/i;
+    const mApto = texto.match(regApto);
+    if (mApto && !dir.toUpperCase().includes(mApto[0].toUpperCase())) {
+        espPartes.push(mApto[0].trim());
+    }
+    const esp = espPartes.length > 0 ? espPartes.join(' · ') : '—';
+
+    // ── Nombre/Destinatario ──
+    // Estrategia: primera línea que NO sea dirección, teléfono, barrio ni ciudad
+    const regEsDir  = /(?:CALLE|CARRERA|AVENIDA|DIAGONAL|TRANSVERSAL|CL|CR|KR|CRA|AV|DG|TV)\s*\d/i;
+    const regEsTel  = /\d{7,}/;
+    const regEsBar  = /(?:BARRIO|BARIO|BRR?IO?)\s*[:\-]/i;
+    const regEsCiu  = new RegExp(ciudades.join('|'), 'i');
+    const regEsEtiq = /^(?:NOMBRE|DESTINATARIO|DEST|PARA|CLIENTE|TEL[EÉ]FONO|DIR|COBRAR|CIUDAD|BARRIO)\s*[:]/i;
+
+    let dest = '—';
+    for (const linea of lineas) {
+        const l = linea.trim();
+        if (!l) continue;
+        if (regEsDir.test(l))  continue;
+        if (regEsTel.test(l))  continue;
+        if (regEsBar.test(l))  continue;
+        if (regEsCiu.test(l))  continue;
+        if (regEsEtiq.test(l)) continue;
+        if (l.length < 3)      continue;
+        // Limpiar etiquetas tipo "Nombre: Juan" → "Juan"
+        const sinEtiqueta = l.replace(/^(?:NOMBRE|DESTINATARIO|DEST|PARA|CLIENTE)\s*[:\-]\s*/i, '').trim();
+        if (sinEtiqueta.length >= 3) {
+            dest = sinEtiqueta;
+            break;
+        }
+    }
+
+    // Validaciones mínimas
+    const faltantes = [];
+    if (dest === '—') faltantes.push('nombre del destinatario');
+    if (dir  === '—') faltantes.push('dirección');
+    if (ciu  === '—') faltantes.push('ciudad');
+    if (tel  === '—') faltantes.push('teléfono');
+
+    if (faltantes.length > 0) {
+        throw new Error(`No se pudo detectar: ${faltantes.join(', ')}. Revisa el texto e intenta de nuevo.`);
+    }
+
+    return { dest, dir, ciu, bar, esp, tel };
+}
+
+// ─────────────────────────────────────────────
+//  AGREGAR RÓTULO
+// ─────────────────────────────────────────────
+async function procesarTexto() {
+    const texto = document.getElementById('textoPegado').value.trim();
+    if (!texto) { alert("Por favor pega el texto del destinatario."); return; }
+
+    if (lista.length >= MAX) {
+        alert(`⚠️ La hoja ya tiene los ${MAX} rótulos. Descárgala antes de continuar.`);
+        return;
+    }
+
+    const btn = document.getElementById('btnAgregar');
+    const statusEl = document.getElementById('aiStatus');
+    const previewEl = document.getElementById('parsedPreview');
+    const contentEl = document.getElementById('parsedContent');
+
+    btn.disabled = true;
+    btn.textContent = '⏳ Interpretando...';
+    statusEl.className = 'ai-status';
+    statusEl.textContent = 'Analizando texto...';
+    previewEl.style.display = 'none';
+
+    try {
+        const r = parsearTextoLocal(texto);
+
+        if (!r.dest || !r.dir || !r.ciu || !r.tel) {
+            throw new Error("Faltan campos obligatorios: nombre, dirección, ciudad o teléfono.");
+        }
+
+        // Mostrar preview de lo detectado
+        contentEl.innerHTML = `<b>Destinatario:</b> ${r.dest}<br>
+<b>Dirección:</b> ${r.dir}<br>
+<b>Ciudad:</b> ${r.ciu}<br>
+<b>Barrio:</b> ${r.bar}<br>
+<b>Especificaciones:</b> ${r.esp}<br>
+<b>Teléfono:</b> ${r.tel}`;
+        previewEl.style.display = 'block';
+
+        lista.push({
+            dest: r.dest,
+            dir:  r.dir,
+            ciu:  r.ciu,
+            bar:  r.bar  || '—',
+            esp:  r.esp  || '—',
+            tel:  r.tel
+        });
+
+        actualizarUI();
+        document.getElementById('textoPegado').value = '';
+        statusEl.className = 'ai-status ok';
+        statusEl.textContent = '✅ Rótulo agregado correctamente';
+        setTimeout(() => { statusEl.textContent = ''; previewEl.style.display = 'none'; }, 3000);
+
+    } catch (err) {
+        statusEl.className = 'ai-status err';
+        statusEl.textContent = '❌ Error: ' + err.message;
+        console.error(err);
+    } finally {
+        btn.disabled = false;
+        btn.textContent = '+ Agregar rótulo';
+    }
+}
+
+// ─────────────────────────────────────────────
+//  ELIMINAR
+// ─────────────────────────────────────────────
+function eliminar(i) {
+    lista.splice(i, 1);
+    actualizarUI();
+}
+
+// ─────────────────────────────────────────────
+//  ACTUALIZAR TODA LA UI (CONTADOR + TABLA + PREVIEW + BOTÓN)
+// ─────────────────────────────────────────────
+function actualizarUI() {
+    const n = lista.length;
+
+    // ── Contador ──
+    document.getElementById('counterDisplay').innerHTML = `${n} <span>/ ${MAX}</span>`;
+
+    // ── Barra de progreso ──
+    const pct = (n / MAX) * 100;
+    const fill = document.getElementById('progressFill');
+    fill.style.width = pct + '%';
+    fill.classList.toggle('completo', n === MAX);
+
+    // ── Etiqueta de estado ──
+    const lbl = document.getElementById('progressLabel');
+    if (n === 0)       lbl.textContent = 'Agrega destinatarios para llenar la hoja';
+    else if (n < MAX)  lbl.textContent = `Faltan ${MAX - n} rótulo${MAX - n !== 1 ? 's' : ''} para completar la hoja`;
+    else               lbl.textContent = '✅ ¡Hoja completa! Lista para descargar.';
+
+    // ── Botón descargar ──
+    const btn = document.getElementById('btnDescargar');
+    if (n === MAX) {
+        btn.classList.add('activo');
+        btn.textContent = '💾 ¡Hoja lista! Descargar Oficio';
+    } else if (n > 0) {
+        btn.classList.remove('activo');
+        btn.textContent = `💾 Descargar (${n}/${MAX})`;
+    } else {
+        btn.classList.remove('activo');
+        btn.textContent = '💾 Descargar Oficio (.docx)';
+    }
+    // Bloquear solo cuando está vacía
+    btn.disabled = (n === 0);
+    btn.style.cursor = (n === 0) ? 'not-allowed' : 'pointer';
+
+    // ── Tabla ──
+    const tbody = document.getElementById('tablaCuerpo');
+    if (lista.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6" class="empty-msg">Aún no hay rótulos. Completa el formulario.</td></tr>`;
+    } else {
+        tbody.innerHTML = lista.map((r, i) => `
+            <tr>
+                <td class="td-num">${i + 1}</td>
+                <td><b>${r.dest}</b></td>
+                <td>${r.dir}<br><small style="color:#888">Barrio: ${r.bar}</small></td>
+                <td>${r.ciu}</td>
+                <td>${r.tel}</td>
+                <td><button class="btn-del" onclick="eliminar(${i})">✕ Quitar</button></td>
+            </tr>`).join('');
+    }
+
+    // ── Preview ──
+    generarPreview();
+}
+
+// ─────────────────────────────────────────────
+//  PREVISUALIZACIÓN
+// ─────────────────────────────────────────────
+function generarPreview() {
+    const grid = document.getElementById('preview-grid');
+    let html = '';
+    for (let i = 0; i < MAX; i++) {
+        const r = lista[i];
+        if (r) {
+            html += `
+            <div class="rotulo-preview">
+                <div class="rem-tag">REM: ${REMITENTE.nombre} · ${REMITENTE.direccion}</div>
+                <div class="dest-name">${r.dest}</div>
+                <div class="dest-info">${r.dir}${r.bar !== '—' ? ' · ' + r.bar : ''}</div>
+                <div class="dest-info">${r.esp !== '—' ? r.esp + ' · ' : ''}${r.ciu}</div>
+                <div class="dest-info">📞 ${r.tel}</div>
+                <div class="slot-num">${i + 1}</div>
+            </div>`;
+        } else {
+            html += `<div class="rotulo-preview vacio"><div class="slot-num">${i + 1}</div></div>`;
+        }
+    }
+    grid.innerHTML = html;
+}
+
+// ─────────────────────────────────────────────
+//  GENERAR Y DESCARGAR WORD (.docx)
+// ─────────────────────────────────────────────
+async function descargarWord() {
+    if (lista.length === 0) {
+        alert("No hay rótulos para descargar.");
+        return;
+    }
+
+    // Verificar que la librería docx cargó correctamente
+    if (typeof docx === 'undefined') {
+        alert("❌ La librería para generar Word no está disponible. Verifica tu conexión a internet y recarga la página.");
+        return;
+    }
+
+    const {
+        Document, Packer, Paragraph, TextRun,
+        Table, TableRow, TableCell,
+        WidthType, BorderStyle, AlignmentType,
+        VerticalAlign, ShadingType
+    } = docx;
+
+    // ┌──────────────────────────────────────────────────────────┐
+    // │  TAMAÑO DE HOJA DEL DOCUMENTO WORD                      │
+    // │  1 pulgada = 1440 DXA (unidad interna de Word)          │
+    // │                                                          │
+    // │  Oficio:  8.5" × 13"  → 12240 × 18720                  │
+    // │  Carta:   8.5" × 11"  → 12240 × 15840                  │
+    // │  A4:      8.27"× 11.7"→ 11906 × 16838                  │
+    // │                                                          │
+    // │  Cambia ANCHO_OFICIO y ALTO_OFICIO según tu hoja.       │
+    // └──────────────────────────────────────────────────────────┘
+    // Tamaño hoja oficio: 8.5 × 13 pulgadas → DXA (1440 DXA = 1 pulgada)
+    const ANCHO_OFICIO  = 12240; // 8.5 in
+    const ALTO_OFICIO   = 18720; // 13 in
+    const MARGEN        = 720;   // 0.5 in
+    const ANCHO_TABLA   = ANCHO_OFICIO - MARGEN * 2; // 10800
+    const ANCHO_COL     = Math.floor(ANCHO_TABLA / 3); // 3600
+
+    const bordeRotulo = {
+        top:    { style: BorderStyle.SINGLE, size: 6, color: "1a3a5c" },
+        bottom: { style: BorderStyle.SINGLE, size: 6, color: "1a3a5c" },
+        left:   { style: BorderStyle.SINGLE, size: 6, color: "1a3a5c" },
+        right:  { style: BorderStyle.SINGLE, size: 6, color: "1a3a5c" },
+    };
+
+    function txt(text, opts = {}) {
+        return new TextRun({ text: String(text), font: "Arial", size: opts.size || 16, bold: opts.bold || false, color: opts.color || "000000" });
+    }
+
+    function parrafo(children, align = AlignmentType.LEFT, spacingAfter = 20) {
+        return new Paragraph({ children, alignment: align, spacing: { after: spacingAfter } });
+    }
+
+    function celdaRotulo(r) {
+        if (!r) {
+            // Celda vacía (cuando hay menos de 18)
+            return new TableCell({
+                borders: bordeRotulo,
+                width: { size: ANCHO_COL, type: WidthType.DXA },
+                margins: { top: 60, bottom: 60, left: 80, right: 80 },
+                children: [parrafo([txt('')])],
+            });
+        }
+        return new TableCell({
+            borders: bordeRotulo,
+            width: { size: ANCHO_COL, type: WidthType.DXA },
+            margins: { top: 80, bottom: 80, left: 100, right: 100 },
+            verticalAlign: VerticalAlign.TOP,
+            children: [
+                // Remitente
+                parrafo([txt("De: " + REMITENTE.nombre, { size: 13, color: "555555" }),
+                         txt(" · " + REMITENTE.direccion, { size: 12, color: "888888" }),
+                         txt(" · Tel: " + REMITENTE.telefono, { size: 12, color: "888888" })], AlignmentType.LEFT, 30),
+
+                // Separador visual: línea en blanco
+                parrafo([txt("─────────────────────", { size: 12, color: "cccccc" })], AlignmentType.LEFT, 20),
+
+                // Destinatario
+                parrafo([txt("PARA:", { size: 13, bold: true, color: "1a3a5c" })], AlignmentType.LEFT, 10),
+                parrafo([txt(r.dest, { size: 22, bold: true })], AlignmentType.LEFT, 15),
+                parrafo([txt("Dir: ", { size: 16, bold: true }), txt(r.dir, { size: 16 })], AlignmentType.LEFT, 10),
+                parrafo([txt("Barrio: ", { size: 15, bold: true }), txt(r.bar, { size: 15 })], AlignmentType.LEFT, 10),
+                ...(r.esp !== '—' ? [parrafo([txt("Esp: ", { size: 15, bold: true }), txt(r.esp, { size: 15 })], AlignmentType.LEFT, 10)] : []),
+                parrafo([txt("Ciudad: ", { size: 16, bold: true }), txt(r.ciu, { size: 16, bold: true })], AlignmentType.LEFT, 10),
+                parrafo([txt("Tel: ", { size: 16, bold: true }), txt(r.tel, { size: 16 })], AlignmentType.LEFT, 0),
+            ],
+        });
+    }
+
+    // Agrupar en filas de 3
+    const filas = [];
+    for (let i = 0; i < MAX; i += 3) {
+        const celdas = [
+            celdaRotulo(lista[i]     || null),
+            celdaRotulo(lista[i + 1] || null),
+            celdaRotulo(lista[i + 2] || null),
+        ];
+        // height: valor en DXA por fila. 2520 ≈ 1.75 pulgadas.
+        // Sube este número si el contenido se corta en el Word.
+        filas.push(new TableRow({ children: celdas, height: { value: 2520, rule: "exact" } }));
+    }
+
+    const tabla = new Table({
+        width: { size: ANCHO_TABLA, type: WidthType.DXA },
+        columnWidths: [ANCHO_COL, ANCHO_COL, ANCHO_COL],
+        rows: filas,
+    });
+
+    const doc = new Document({
+        sections: [{
+            properties: {
+                page: {
+                    size: { width: ANCHO_OFICIO, height: ALTO_OFICIO },
+                    margin: { top: MARGEN, right: MARGEN, bottom: MARGEN, left: MARGEN },
+                }
+            },
+            children: [tabla],
+        }]
+    });
+
+    try {
+        const buffer = await Packer.toBlob(doc);
+        const fecha  = new Date().toISOString().slice(0, 10);
+        saveAs(buffer, `rotulos_oficio_${fecha}.docx`);
+    } catch (err) {
+        console.error(err);
+        alert("❌ Error al generar el archivo Word: " + err.message);
+    }
+}
+
+// Inicializar preview vacío
+generarPreview();
+</script>
+</body>
+</html>
